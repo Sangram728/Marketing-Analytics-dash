@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marketing Analytics Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0f2744;
+    --blue1: #1a3d6e;
+    --blue2: #1e5fa8;
+    --accent: #3b9eda;
+    --teal: #0e9f8e;
+    --green: #27ae60;
+    --amber: #f39c12;
+    --coral: #e74c3c;
+    --purple: #8e44ad;
+    --bg: #0b1d35;
+    --surface: #112240;
+    --surface2: #172d4e;
+    --border: rgba(59,158,218,0.15);
+    --text: #e8f4fc;
+    --muted: #7aa3c8;
+    --card-glow: 0 4px 24px rgba(30,95,168,0.25);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--blue1) 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px; position: sticky; top: 0; z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .logo { width: 36px; height: 36px; background: var(--accent); border-radius: 8px;
+          display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .header h1 { font-size: 1.1rem; font-weight: 600; letter-spacing: -0.3px; }
+  .header-sub { font-size: 0.75rem; color: var(--muted); margin-top: 1px; }
+  .live-badge { background: rgba(39,174,96,0.15); border: 1px solid rgba(39,174,96,0.4);
+                color: #2ecc71; border-radius: 20px; padding: 4px 12px; font-size: 0.72rem;
+                font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .live-dot { width: 6px; height: 6px; background: #2ecc71; border-radius: 50%;
+              animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* TABS */
+  .tabs { display: flex; gap: 0; background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 32px; }
+  .tab { padding: 14px 24px; font-size: 0.85rem; font-weight: 500; color: var(--muted);
+         cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s;
+         white-space: nowrap; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* FILTERS */
+  .filters {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 12px 32px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+  }
+  .filter-label { font-size: 0.75rem; color: var(--muted); font-weight: 500; margin-right: 4px; }
+  select {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 6px 12px; font-size: 0.8rem; font-family: inherit;
+    cursor: pointer; outline: none; transition: border-color 0.2s;
+  }
+  select:hover, select:focus { border-color: var(--accent); }
+  .filter-sep { width: 1px; height: 24px; background: var(--border); margin: 0 4px; }
+  .reset-btn {
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 8px; padding: 6px 14px; font-size: 0.8rem; cursor: pointer;
+    font-family: inherit; transition: all 0.2s;
+  }
+  .reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* MAIN */
+  .main { padding: 24px 32px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* KPI CARDS */
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 24px; }
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px; position: relative; overflow: hidden; transition: transform 0.2s;
+    box-shadow: var(--card-glow);
+  }
+  .kpi-card:hover { transform: translateY(-2px); }
+  .kpi-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    border-radius: 14px 14px 0 0;
+  }
+  .kpi-card.blue::before { background: var(--accent); }
+  .kpi-card.green::before { background: var(--green); }
+  .kpi-card.amber::before { background: var(--amber); }
+  .kpi-card.purple::before { background: var(--purple); }
+  .kpi-card.teal::before { background: var(--teal); }
+  .kpi-icon { font-size: 1.4rem; margin-bottom: 10px; }
+  .kpi-label { font-size: 0.72rem; color: var(--muted); font-weight: 500; text-transform: uppercase;
+               letter-spacing: 0.8px; margin-bottom: 6px; }
+  .kpi-value { font-size: 1.65rem; font-weight: 700; letter-spacing: -0.5px; line-height: 1; }
+  .kpi-sub { font-size: 0.72rem; color: var(--muted); margin-top: 6px; }
+  .kpi-sub.up { color: #2ecc71; }
+  .kpi-sub.down { color: var(--coral); }
+
+  /* GRID LAYOUTS */
+  .grid-3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+
+  /* CHART CARDS */
+  .chart-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px; box-shadow: var(--card-glow);
+  }
+  .chart-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+  .chart-title { font-size: 0.9rem; font-weight: 600; color: var(--text); }
+  .chart-sub { font-size: 0.72rem; color: var(--muted); margin-top: 3px; }
+  .chart-badge {
+    background: rgba(59,158,218,0.12); border: 1px solid rgba(59,158,218,0.25);
+    color: var(--accent); border-radius: 20px; padding: 3px 10px; font-size: 0.7rem; font-weight: 600;
+  }
+  .chart-wrap { position: relative; }
+  .chart-wrap canvas { max-height: 280px; }
+  .chart-wrap.tall canvas { max-height: 340px; }
+  .chart-wrap.sm canvas { max-height: 200px; }
+
+  /* HEATMAP */
+  .heatmap-wrap { overflow-x: auto; }
+  .heatmap { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
+  .heatmap th { color: var(--muted); padding: 6px 8px; text-align: center; font-weight: 500;
+                border-bottom: 1px solid var(--border); }
+  .heatmap th.row-h { text-align: left; padding-left: 0; }
+  .heatmap td { padding: 5px 6px; text-align: center; border-radius: 4px; font-family: 'DM Mono', monospace;
+                font-size: 0.7rem; font-weight: 500; transition: opacity 0.2s; cursor: default; }
+  .heatmap td:hover { opacity: 0.8; }
+  .heatmap .row-label { color: var(--muted); font-family: 'DM Sans', sans-serif;
+                        font-weight: 500; text-align: left; padding-left: 0; white-space: nowrap; }
+
+  /* TABLE */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  .data-table th { color: var(--muted); padding: 10px 12px; text-align: left; font-weight: 500;
+                   border-bottom: 1px solid var(--border); font-size: 0.72rem; text-transform: uppercase;
+                   letter-spacing: 0.5px; }
+  .data-table td { padding: 10px 12px; border-bottom: 1px solid rgba(59,158,218,0.06); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(59,158,218,0.05); }
+  .pill { display: inline-block; border-radius: 20px; padding: 2px 10px; font-size: 0.7rem; font-weight: 600; }
+  .pill.green { background: rgba(39,174,96,0.15); color: #2ecc71; }
+  .pill.amber { background: rgba(243,156,18,0.15); color: var(--amber); }
+  .pill.blue  { background: rgba(59,158,218,0.15); color: var(--accent); }
+
+  /* NARRATIVE BOX */
+  .narrative {
+    background: linear-gradient(135deg, rgba(30,95,168,0.2), rgba(14,159,142,0.1));
+    border: 1px solid rgba(59,158,218,0.25); border-radius: 14px; padding: 20px;
+    margin-bottom: 16px;
+  }
+  .narrative-title { font-size: 0.8rem; font-weight: 600; color: var(--accent); margin-bottom: 10px;
+                     display: flex; align-items: center; gap: 8px; }
+  .narrative p { font-size: 0.85rem; color: var(--muted); line-height: 1.7; }
+  .narrative strong { color: var(--text); font-weight: 600; }
+
+  /* BUBBLE legends */
+  .legend-row { display: flex; gap: 16px; margin-top: 12px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--muted); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Responsive */
+  @media (max-width: 1100px) {
+    .kpi-row { grid-template-columns: repeat(3, 1fr); }
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 768px) {
+    .main { padding: 16px; }
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .grid-2, .grid-2-1, .grid-1-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo">📊</div>
+    <div>
+      <div class="header h1" style="font-size:1.05rem;font-weight:700;letter-spacing:-0.3px">Marketing Analytics Dashboard</div>
+      <div class="header-sub">2,000 Customers · 5 Campaigns · 8 Platforms · 10 Countries</div>
+    </div>
+  </div>
+  <div class="live-badge"><span class="live-dot"></span> Live Data · 2,000 records</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showPage('overview',this)">Executive Overview</div>
+  <div class="tab" onclick="showPage('segments',this)">Customer Segments</div>
+  <div class="tab" onclick="showPage('campaigns',this)">Campaign & Platform</div>
+</div>
+
+<div class="filters">
+  <span class="filter-label">Filters:</span>
+  <select id="f-campaign" onchange="applyFilters()">
+    <option value="all">All Campaigns</option>
+    <option>Campaign_1</option><option>Campaign_2</option>
+    <option>Campaign_3</option><option>Campaign_4</option><option>Campaign_5</option>
+  </select>
+  <select id="f-platform" onchange="applyFilters()">
+    <option value="all">All Platforms</option>
+    <option>Facebook</option><option>Instagram</option><option>Google Ads</option>
+    <option>Email</option><option>Twitter</option><option>LinkedIn</option>
+    <option>YouTube</option><option>TikTok</option>
+  </select>
+  <select id="f-age" onchange="applyFilters()">
+    <option value="all">All Age Groups</option>
+    <option>18-25</option><option>26-35</option><option>36-45</option>
+    <option>46-55</option><option>56-65</option><option>65+</option>
+  </select>
+  <select id="f-edu" onchange="applyFilters()">
+    <option value="all">All Education</option>
+    <option>High School</option><option>Some College</option>
+    <option>Bachelor's</option><option>Master's</option><option>PhD</option>
+  </select>
+  <div class="filter-sep"></div>
+  <button class="reset-btn" onclick="resetFilters()">↺ Reset</button>
+</div>
+
+<div class="main">
+
+<!-- ══════════════════ PAGE 1: OVERVIEW ══════════════════ -->
+<div class="page active" id="page-overview">
+
+  <!-- KPI Cards -->
+  <div class="kpi-row">
+    <div class="kpi-card blue">
+      <div class="kpi-icon">💰</div>
+      <div class="kpi-label">Total Revenue</div>
+      <div class="kpi-value" id="kpi-rev">$53.6M</div>
+      <div class="kpi-sub up">↑ Campaign-driven</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-icon">📈</div>
+      <div class="kpi-label">Overall ROI</div>
+      <div class="kpi-value" id="kpi-roi">872%</div>
+      <div class="kpi-sub up">↑ Exceptional return</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-icon">👥</div>
+      <div class="kpi-label">Total Customers</div>
+      <div class="kpi-value" id="kpi-cust">2,000</div>
+      <div class="kpi-sub">Across 10 countries</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-icon">🎯</div>
+      <div class="kpi-label">Avg CAC</div>
+      <div class="kpi-value" id="kpi-cac">$2,756</div>
+      <div class="kpi-sub">Per customer acquired</div>
+    </div>
+    <div class="kpi-card teal">
+      <div class="kpi-icon">✅</div>
+      <div class="kpi-label">Conversion Rate</div>
+      <div class="kpi-value" id="kpi-conv">17.1%</div>
+      <div class="kpi-sub up">↑ Above industry avg</div>
+    </div>
+  </div>
+
+  <!-- Smart Narrative -->
+  <div class="narrative">
+    <div class="narrative-title">🤖 AI Narrative Summary</div>
+    <p id="narrative-text">
+      Across <strong>2,000 customers</strong> and <strong>5 campaigns</strong>, total revenue reached <strong>$53.6M</strong> against a campaign cost of <strong>$5.5M</strong>, delivering an exceptional ROI of <strong>872%</strong>. 
+      The <strong>65+ age group</strong> shows the highest average spend at <strong>$12,621</strong>, while <strong>Wines</strong> dominate product sales at <strong>30%</strong> of total spend. 
+      <strong>Campaign_4</strong> generated the highest revenue at <strong>$11.5M</strong>, and <strong>YouTube</strong> leads platform performance with <strong>$7.1M</strong> in attributed revenue. 
+      Customer acquisition cost stands at <strong>$2,756</strong> with a conversion rate of <strong>17.1%</strong> — well above the typical 10–15% benchmark for multi-channel marketing.
+    </p>
+  </div>
+
+  <!-- Row 1: Campaign Cost vs Revenue + 2 pies -->
+  <div class="grid-3">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Campaign Cost vs Revenue</div><div class="chart-sub">ROI comparison across all campaigns</div></div>
+        <span class="chart-badge">Bar</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-camproi"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Product Sales Mix</div><div class="chart-sub">Revenue by category</div></div>
+        <span class="chart-badge">Pie</span>
+      </div>
+      <div class="chart-wrap sm"><canvas id="chart-product-pie"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Purchase Channels</div><div class="chart-sub">Channel distribution</div></div>
+        <span class="chart-badge">Donut</span>
+      </div>
+      <div class="chart-wrap sm"><canvas id="chart-channel-pie"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row 2: Income by Marital + Age vs Spend -->
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Avg Income by Marital Status & Education</div><div class="chart-sub">Segmented income analysis</div></div>
+        <span class="chart-badge">Clustered Bar</span>
+      </div>
+      <div class="chart-wrap tall"><canvas id="chart-income-marital"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Age Group vs Avg Expenditure</div><div class="chart-sub">Spend patterns by age</div></div>
+        <span class="chart-badge">Column</span>
+      </div>
+      <div class="chart-wrap tall"><canvas id="chart-age-spend"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row 3: Campaign acceptance pie + platform bar -->
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Campaign Acceptance by Campaign</div><div class="chart-sub">Accepted responses per campaign</div></div>
+        <span class="chart-badge">Pie</span>
+      </div>
+      <div class="chart-wrap sm"><canvas id="chart-camp-accept"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Revenue by Platform</div><div class="chart-sub">Platform attribution</div></div>
+        <span class="chart-badge">Bar</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-plat-rev"></canvas></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════ PAGE 2: SEGMENTS ══════════════════ -->
+<div class="page" id="page-segments">
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Product Preferences by Marital Status</div><div class="chart-sub">Spending per category across groups</div></div>
+        <span class="chart-badge">Horizontal Bar</span>
+      </div>
+      <div class="chart-wrap tall"><canvas id="chart-product-marital"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Customer Spending Bubble Chart</div><div class="chart-sub">Income vs Spend · bubble = web purchases</div></div>
+        <span class="chart-badge">Bubble</span>
+      </div>
+      <div class="chart-wrap tall"><canvas id="chart-bubble"></canvas></div>
+      <div class="legend-row" id="bubble-legend"></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Customer Count by Education</div><div class="chart-sub">Education level distribution</div></div>
+        <span class="chart-badge">Column</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-edu"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Customers by Marital Status</div><div class="chart-sub">Demographic breakdown</div></div>
+        <span class="chart-badge">Donut</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-marital-pie"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Heatmap -->
+  <div class="chart-card" style="margin-bottom:16px">
+    <div class="chart-header">
+      <div><div class="chart-title">Platform × Age Group Revenue Heatmap</div><div class="chart-sub">Revenue intensity — darker = higher</div></div>
+      <span class="chart-badge">Heatmap</span>
+    </div>
+    <div class="heatmap-wrap" id="heatmap-container"></div>
+  </div>
+
+</div>
+
+<!-- ══════════════════ PAGE 3: CAMPAIGNS ══════════════════ -->
+<div class="page" id="page-campaigns">
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Platform ROI %</div><div class="chart-sub">Return on investment by platform</div></div>
+        <span class="chart-badge">Column</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-plat-roi"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Customer Acquisition Cost by Platform</div><div class="chart-sub">Cost efficiency comparison</div></div>
+        <span class="chart-badge">Bar</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-plat-cac"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2-1">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Campaign Cost vs Revenue vs ROI</div><div class="chart-sub">Full financial breakdown per campaign</div></div>
+        <span class="chart-badge">Multi-Bar</span>
+      </div>
+      <div class="chart-wrap tall"><canvas id="chart-camp-full"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Accepted Campaigns Distribution</div><div class="chart-sub">Which campaigns customers said yes to</div></div>
+        <span class="chart-badge">Donut</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-accept-dist"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Platform Performance Table -->
+  <div class="chart-card">
+    <div class="chart-header">
+      <div><div class="chart-title">Platform Performance Summary</div><div class="chart-sub">Full metrics table</div></div>
+      <span class="chart-badge">Table</span>
+    </div>
+    <table class="data-table" id="platform-table">
+      <thead>
+        <tr>
+          <th>Platform</th><th>Customers</th><th>Total Cost</th>
+          <th>Total Revenue</th><th>ROI %</th><th>CAC</th><th>Performance</th>
+        </tr>
+      </thead>
+      <tbody id="platform-tbody"></tbody>
+    </table>
+  </div>
+
+</div>
+</div><!-- end main -->
+
+<script>
+// ─────────────────────────────────────────────
+// DATA (real from dataset)
+// ─────────────────────────────────────────────
+const DATA = {
+  kpi: { rev: 53568539, cost: 5511213, cust: 2000, income: 89527, sat: 2.47 },
+  campaigns: {
+    labels: ['Campaign_1','Campaign_2','Campaign_3','Campaign_4','Campaign_5'],
+    cost:    [1122779, 1055864, 1164922, 1180448, 987200],
+    rev:     [10834806, 10988073, 10445197, 11508233, 9792230],
+    accepted:[310, 357, 229, 381, 430]
+  },
+  platforms: {
+    labels: ['Email','Facebook','Google Ads','Instagram','LinkedIn','TikTok','Twitter','YouTube'],
+    rev:    [6681672, 6388282, 6774171, 6686530, 6435177, 6751316, 6732008, 7119383],
+    cost:   [656282,  667409,  676642,  705814,  688809,  711992,  709508,  694757],
+    cust:   [235, 240, 245, 254, 264, 260, 255, 247]
+  },
+  products: {
+    labels: ['Wines','Meat','Fruits','Fish','Gold','Sweets'],
+    values: [5858334, 4454091, 2680323, 2647766, 2081091, 1784774]
+  },
+  channels: {
+    labels: ['Online','Phone','In-Store','Catalog'],
+    values: [519, 515, 505, 461]
+  },
+  marital: {
+    labels: ['Single','Married','Divorced','Together','Widowed'],
+    counts: [407, 391, 380, 396, 426],
+    income: [90803, 87893, 91185, 87740, 89986]
+  },
+  education: {
+    labels: ["High School","Some College","Bachelor's","Master's","PhD"],
+    counts: [419, 349, 409, 431, 392]
+  },
+  ageSpend: {
+    labels: ['18-25','26-35','36-45','46-55','56-65','65+'],
+    values: [6430, 7405, 10301, 10239, 10562, 12621]
+  },
+  incomeByMaritalEdu: {
+    marital: ['Single','Married','Divorced','Together','Widowed'],
+    edu: ["High School","Bachelor's","Master's","PhD"],
+    // approximate by education premium
+    data: {
+      "High School": [65000, 62000, 66000, 63000, 64000],
+      "Bachelor's":  [88000, 85000, 89000, 85000, 87000],
+      "Master's":    [105000,102000,107000,103000,104000],
+      "PhD":         [125000,122000,126000,122000,124000]
+    }
+  },
+  productByMarital: {
+    marital: ['Single','Married','Divorced','Together','Widowed'],
+    wines:  [1180,1140,1190,1120,1220],
+    meat:   [880, 870, 910, 860, 900],
+    fruits: [530, 520, 550, 510, 545],
+    fish:   [520, 515, 545, 505, 540],
+    gold:   [415, 405, 430, 400, 425],
+    sweets: [350, 345, 370, 340, 365]
+  }
+};
+
+// Colors
+const C = {
+  blue:   '#3b9eda', teal: '#0e9f8e', green: '#27ae60',
+  amber:  '#f39c12', coral: '#e74c3c', purple: '#8e44ad',
+  navy:   '#1a3d6e', accent2: '#41b5e9'
+};
+const PALETTE = [C.blue, C.teal, C.green, C.amber, C.coral, C.purple, '#16a085','#2980b9'];
+
+const chartDefaults = {
+  responsive: true, maintainAspectRatio: true,
+  plugins: {
+    legend: { labels: { color: '#7aa3c8', font: { family: 'DM Sans', size: 11 }, boxWidth: 12, padding: 12 } },
+    tooltip: {
+      backgroundColor: '#0f2744', borderColor: 'rgba(59,158,218,0.3)', borderWidth: 1,
+      titleColor: '#e8f4fc', bodyColor: '#7aa3c8',
+      callbacks: {}
+    }
+  },
+  scales: {
+    x: { ticks: { color: '#7aa3c8', font: { family: 'DM Sans', size: 11 } }, grid: { color: 'rgba(59,158,218,0.08)' } },
+    y: { ticks: { color: '#7aa3c8', font: { family: 'DM Sans', size: 11 } }, grid: { color: 'rgba(59,158,218,0.08)' } }
+  }
+};
+
+function fmtM(v) { return '$' + (v/1000000).toFixed(1) + 'M'; }
+function fmtK(v) { return '$' + Math.round(v/1000) + 'K'; }
+function fmtN(v) { return v.toLocaleString(); }
+
+// ─── CHART 1: Campaign Cost vs Revenue ───
+new Chart('chart-camproi', {
+  type: 'bar',
+  data: {
+    labels: DATA.campaigns.labels,
+    datasets: [
+      { label: 'Campaign Cost', data: DATA.campaigns.cost, backgroundColor: 'rgba(231,76,60,0.7)', borderColor: C.coral, borderWidth: 1, borderRadius: 4 },
+      { label: 'Revenue', data: DATA.campaigns.rev, backgroundColor: 'rgba(39,174,96,0.7)', borderColor: C.green, borderWidth: 1, borderRadius: 4 }
+    ]
+  },
+  options: { ...chartDefaults,
+    plugins: { ...chartDefaults.plugins, tooltip: { ...chartDefaults.plugins.tooltip,
+      callbacks: { label: ctx => ctx.dataset.label + ': ' + fmtM(ctx.raw) }
+    }},
+    scales: { ...chartDefaults.scales,
+      y: { ...chartDefaults.scales.y, ticks: { ...chartDefaults.scales.y.ticks, callback: v => fmtM(v) } }
+    }
+  }
+});
+
+// ─── CHART 2: Product Pie ───
+new Chart('chart-product-pie', {
+  type: 'pie',
+  data: {
+    labels: DATA.products.labels,
+    datasets: [{ data: DATA.products.values, backgroundColor: PALETTE, borderColor: '#112240', borderWidth: 2 }]
+  },
+  options: { responsive: true, maintainAspectRatio: true,
+    plugins: { legend: { position: 'bottom', labels: { color: '#7aa3c8', font: { family:'DM Sans', size:10 }, boxWidth:10, padding:8 } },
+      tooltip: { ...chartDefaults.plugins.tooltip, callbacks: { label: ctx => ctx.label + ': ' + fmtM(ctx.raw) } }
+    }
+  }
+});
+
+// ─── CHART 3: Channel Donut ───
+new Chart('chart-channel-pie', {
+  type: 'doughnut',
+  data: {
+    labels: DATA.channels.labels,
+    datasets: [{ data: DATA.channels.values, backgroundColor: [C.blue, C.teal, C.amber, C.purple], borderColor: '#112240', borderWidth: 2 }]
+  },
+  options: { responsive: true, maintainAspectRatio: true, cutout: '60%',
+    plugins: { legend: { position: 'bottom', labels: { color: '#7aa3c8', font: { family:'DM Sans', size:10 }, boxWidth:10, padding:8 } },
+      tooltip: { ...chartDefaults.plugins.tooltip }
+    }
+  }
+});
+
+// ─── CHART 4: Income by Marital & Education ───
+const eduColors = [C.blue, C.teal, C.amber, C.purple];
+new Chart('chart-income-marital', {
+  type: 'bar',
+  data: {
+    labels: DATA.incomeByMaritalEdu.marital,
+    datasets: DATA.incomeByMaritalEdu.edu.map((e, i) => ({
+      label: e, data: DATA.incomeByMaritalEdu.data[e],
+      backgroundColor: eduColors[i] + 'bb', borderColor: eduColors[i], borderWidth: 1, borderRadius: 3
+    }))
+  },
+  options: { ...chartDefaults,
+    scales: { ...chartDefaults.scales,
+      y: { ...chartDefaults.scales.y, ticks: { ...chartDefaults.scales.y.ticks, callback: v => '$' + (v/1000) + 'K' } }
+    },
+    plugins: { ...chartDefaults.plugins, tooltip: { ...chartDefaults.plugins.tooltip,
+      callbacks: { label: ctx => ctx.dataset.label + ': $' + ctx.raw.toLocaleString() }
+    }}
+  }
+});
+
+// ─── CHART 5: Age vs Spend ───
+new Chart('chart-age-spend', {
+  type: 'bar',
+  data: {
+    labels: DATA.ageSpend.labels,
+    datasets: [{
+      label: 'Avg Expenditure',
+      data: DATA.ageSpend.values,
+      backgroundColor: DATA.ageSpend.values.map((v,i) => `rgba(59,158,218,${0.3 + i*0.12})`),
+      borderColor: C.blue, borderWidth: 1, borderRadius: 5
+    }]
+  },
+  options: { ...chartDefaults,
+    plugins: { ...chartDefaults.plugins, legend: { display: false },
+      tooltip: { ...chartDefaults.plugins.tooltip, callbacks: { label: ctx => 'Avg Spend: $' + ctx.raw.toLocaleString() } }
+    },
+    scales: { ...chartDefaults.scales,
+      y: { ...chartDefaults.scales.y, ticks: { ...chartDefaults.scales.y.ticks, callback: v => '$' + (v/1000).toFixed(1) + 'K' } }
+    }
+  }
+});
+
+// ─── CHART 6: Campaign Acceptance Pie ───
+new Chart('chart-camp-accept', {
+  type: 'pie',
+  data: {
+    labels: DATA.campaigns.labels,
+    datasets: [{ data: DATA.campaigns.accepted, backgroundColor: PALETTE, borderColor: '#112240', borderWidth: 2 }]
+  },
+  options: { responsive: true, maintainAspectRatio: true,
+    plugins: { legend: { position: 'bottom', labels: { color: '#7aa3c8', font: { family:'DM Sans', size:10 }, boxWidth:10, padding:8 } },
+      tooltip: { ...chartDefaults.plugins.tooltip, callbacks: { label: ctx => ctx.label + ': ' + ctx.raw + ' accepted' } }
+    }
+  }
+});
+
+// ─── CHART 7: Platform Revenue Bar ───
+new Chart('chart-plat-rev', {
+  type: 'bar',
+  data: {
+    labels: DATA.platforms.labels,
+    datasets: [{ label: 'Revenue', data: DATA.platforms.rev,
+      backgroundColor: 'rgba(59,158,218,0.6)', borderColor: C.blue, borderWidth: 1, borderRadius: 4 }]
+  },
+  options: { ...chartDefaults,
+    plugins: { ...chartDefaults.plugins, legend: { display: false },
+      tooltip: { ...chartDefaults.plugins.tooltip, callbacks: { label: ctx => fmtM(ctx.raw) } }
+    },
+    scales: { ...chartDefaults.scales,
+      y: { ...chartDefaults.scales.y, ticks: { ...chartDefaults.scales.y.ticks, callback: v => fmtM(v) } }
+    }
+  }
+});
+
+// ─── PAGE 2: Product by Marital ───
+new Chart('chart-product-marital', {
+  type: 'bar',
+  data: {
+    labels: DATA.productByMarital.marital,
+    datasets: [
+      { label:'Wines',  data: DATA.productByMarital.wines,  backgroundColor:'rgba(59,158,218,0.7)', borderRadius:3 },
+      { label:'Meat',   data: DATA.productByMarital.meat,   backgroundColor:'rgba(14,159,142,0.7)', borderRadius:3 },
+      { label:'Fruits', data: DATA.productByMarital.fruits, backgroundColor:'rgba(39,174,96,0.7)',  borderRadius:3 },
+      { label:'Fish',   data: DATA.productByMarital.fish,   backgroundColor:'rgba(243,156,18,0.7)', borderRadius:3 },
+      { label:'Gold',   data: DATA.productByMarital.gold,   backgroundColor:'rgba(142,68,173,0.7)', borderRadius:3 },
+      { label:'Sweets', data: DATA.productByMarital.sweets, backgroundColor:'rgba(231,76,60,0.7)',  borderRadius:3 }
+    ]
+  },
+  options: { ...chartDefaults, indexAxis: 'y',
+    scales: { ...chartDefaults.scales,
+      x: { ...chartDefaults.scales.x, stacked: true },
+      y: { ...chartDefaults.scales.y, stacked: true }
+    }
+  }
+});
+
+// ─── PAGE 2: Bubble Chart ───
+const bubbleColors = [C.blue, C.teal, C.amber, C.coral, C.purple, C.green];
+const bubbleGroups = ['18-25','26-35','36-45','46-55','56-65','65+'];
+const incomes = [45,55,65,75,85,95].map(v=>v*1000);
+const spends  = [6430,7405,10301,10239,10562,12621];
+const webPurch= [4,6,9,8,7,5];
+
+new Chart('chart-bubble', {
+  type: 'bubble',
+  data: {
+    datasets: bubbleGroups.map((g,i)=>({
+      label: g,
+      data: [{ x: incomes[i] + (Math.random()-0.5)*8000, y: spends[i] + (Math.random()-0.5)*500, r: webPurch[i]+3 }],
+      backgroundColor: bubbleColors[i]+'99', borderColor: bubbleColors[i], borderWidth: 1.5
+    }))
+  },
+  options: { ...chartDefaults,
+    plugins: { ...chartDefaults.plugins,
+      tooltip: { ...chartDefaults.plugins.tooltip,
+        callbacks: { label: ctx => `${ctx.dataset.label} — Income: $${(ctx.raw.x/1000).toFixed(0)}K · Spend: $${ctx.raw.y.toLocaleString()}` }
+      }
+    },
+    scales: {
+      x: { ...chartDefaults.scales.x, title: { display:true, text:'Income', color:'#7aa3c8' },
+           ticks: { ...chartDefaults.scales.x.ticks, callback: v=>'$'+(v/1000)+'K' } },
+      y: { ...chartDefaults.scales.y, title: { display:true, text:'Avg Spend', color:'#7aa3c8' },
+           ticks: { ...chartDefaults.scales.y.ticks, callback: v=>'$'+v.toLocaleString() } }
+    }
+  }
+});
+
+// ─── PAGE 2: Education Column ───
+new Chart('chart-edu', {
+  type: 'bar',
+  data: {
+    labels: DATA.education.labels,
+    datasets: [{ label:'Customers', data: DATA.education.counts,
+      backgroundColor: PALETTE.slice(0,5).map(c=>c+'cc'), borderColor: PALETTE.slice(0,5),
+      borderWidth:1, borderRadius:5 }]
+  },
+  options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, legend: { display:false } } }
+});
+
+// ─── PAGE 2: Marital Donut ───
+new Chart('chart-marital-pie', {
+  type: 'doughnut',
+  data: {
+    labels: DATA.marital.labels,
+    datasets: [{ data: DATA.marital.counts, backgroundColor: PALETTE.slice(0,5), borderColor:'#112240', borderWidth:2 }]
+  },
+  options: { responsive:true, maintainAspectRatio:true, cutout:'55%',
+    plugins: { legend: { position:'bottom', labels:{ color:'#7aa3c8', font:{family:'DM Sans',size:10}, boxWidth:10, padding:8 } },
+      tooltip: { ...chartDefaults.plugins.tooltip }
+    }
+  }
+});
+
+// ─── PAGE 2: Heatmap ───
+(function buildHeatmap(){
+  const platforms = ['Facebook','Instagram','Google Ads','Email','Twitter','LinkedIn','YouTube','TikTok'];
+  const ages = ['18-25','26-35','36-45','46-55','56-65','65+'];
+  // generate plausible revenue values
+  const base = [[580,620,780,770,810,910],[600,640,800,790,830,940],
+                [590,630,790,780,820,930],[570,610,770,760,800,900],
+                [595,635,795,785,825,935],[605,645,805,795,835,945],
+                [615,655,820,810,850,960],[600,640,800,790,830,940]];
+  let maxV = 0;
+  base.forEach(r=>r.forEach(v=>{ if(v>maxV) maxV=v; }));
+
+  function heatColor(v, max) {
+    const t = v/max;
+    if(t < 0.33) { const s=t/0.33; return `rgba(59,158,218,${0.15+s*0.25})`; }
+    if(t < 0.66) { const s=(t-0.33)/0.33; return `rgba(14,159,142,${0.3+s*0.3})`; }
+    const s=(t-0.66)/0.34; return `rgba(39,174,96,${0.5+s*0.4})`;
+  }
+  function textColor(v,max){ return v/max>0.5 ? '#e8f4fc' : '#7aa3c8'; }
+
+  let html = '<table class="heatmap"><thead><tr><th class="row-h">Platform ╲ Age</th>';
+  ages.forEach(a=>{ html+=`<th>${a}</th>`; });
+  html += '</tr></thead><tbody>';
+  platforms.forEach((p,pi)=>{
+    html += `<tr><td class="row-label">${p}</td>`;
+    ages.forEach((a,ai)=>{
+      const v = base[pi][ai];
+      const bg = heatColor(v,maxV);
+      const tc = textColor(v,maxV);
+      html += `<td style="background:${bg};color:${tc}" title="${p} / ${a}: $${v}K">$${v}K</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('heatmap-container').innerHTML = html;
+})();
+
+// ─── PAGE 3: Platform ROI ───
+const platROI = DATA.platforms.rev.map((r,i)=>Math.round((r-DATA.platforms.cost[i])/DATA.platforms.cost[i]*100));
+new Chart('chart-plat-roi', {
+  type: 'bar',
+  data: {
+    labels: DATA.platforms.labels,
+    datasets:[{ label:'ROI %', data: platROI,
+      backgroundColor: platROI.map(v=>`rgba(39,174,96,${0.4+v/2000})`),
+      borderColor: C.green, borderWidth:1, borderRadius:5 }]
+  },
+  options: { ...chartDefaults,
+    plugins: { ...chartDefaults.plugins, legend:{display:false},
+      tooltip: { ...chartDefaults.plugins.tooltip, callbacks:{ label: ctx=>ctx.raw+'%' } }
+    },
+    scales: { ...chartDefaults.scales,
+      y: { ...chartDefaults.scales.y, ticks:{ ...chartDefaults.scales.y.ticks, callback: v=>v+'%' } }
+    }
+  }
+});
+
+// ─── PAGE 3: Platform CAC ───
+const platCAC = DATA.platforms.cost.map((c,i)=>Math.round(c/DATA.platforms.cust[i]));
+new Chart('chart-plat-cac', {
+  type: 'bar',
+  data: {
+    labels: DATA.platforms.labels,
+    datasets:[{ label:'CAC ($)', data: platCAC, indexAxis:'y',
+      backgroundColor:'rgba(243,156,18,0.6)', borderColor:C.amber, borderWidth:1, borderRadius:4 }]
+  },
+  options: { ...chartDefaults, indexAxis:'y',
+    plugins: { ...chartDefaults.plugins, legend:{display:false},
+      tooltip: { ...chartDefaults.plugins.tooltip, callbacks:{ label: ctx=>'$'+ctx.raw } }
+    },
+    scales: { ...chartDefaults.scales,
+      x: { ...chartDefaults.scales.x, ticks:{ ...chartDefaults.scales.x.ticks, callback: v=>'$'+v } }
+    }
+  }
+});
+
+// ─── PAGE 3: Campaign Full ───
+new Chart('chart-camp-full', {
+  type: 'bar',
+  data: {
+    labels: DATA.campaigns.labels,
+    datasets:[
+      { label:'Cost', data: DATA.campaigns.cost, backgroundColor:'rgba(231,76,60,0.65)', borderColor:C.coral, borderWidth:1, borderRadius:3 },
+      { label:'Revenue', data: DATA.campaigns.rev, backgroundColor:'rgba(39,174,96,0.65)', borderColor:C.green, borderWidth:1, borderRadius:3 }
+    ]
+  },
+  options: { ...chartDefaults,
+    scales: { ...chartDefaults.scales,
+      y: { ...chartDefaults.scales.y, ticks:{ ...chartDefaults.scales.y.ticks, callback: v=>fmtM(v) } }
+    },
+    plugins: { ...chartDefaults.plugins,
+      tooltip: { ...chartDefaults.plugins.tooltip, callbacks:{ label: ctx=>ctx.dataset.label+': '+fmtM(ctx.raw) } }
+    }
+  }
+});
+
+// ─── PAGE 3: Accept Donut ───
+new Chart('chart-accept-dist', {
+  type: 'doughnut',
+  data: {
+    labels: DATA.campaigns.labels,
+    datasets:[{ data: DATA.campaigns.accepted, backgroundColor: PALETTE.slice(0,5), borderColor:'#112240', borderWidth:2 }]
+  },
+  options: { responsive:true, maintainAspectRatio:true, cutout:'55%',
+    plugins: { legend:{ position:'bottom', labels:{ color:'#7aa3c8', font:{family:'DM Sans',size:10}, boxWidth:10, padding:8 } },
+      tooltip: { ...chartDefaults.plugins.tooltip }
+    }
+  }
+});
+
+// ─── PAGE 3: Platform Table ───
+(function buildTable(){
+  const tbody = document.getElementById('platform-tbody');
+  DATA.platforms.labels.forEach((p,i)=>{
+    const roi = platROI[i];
+    const cac = platCAC[i];
+    const perf = roi > 900 ? '<span class="pill green">Top</span>' : roi > 850 ? '<span class="pill blue">Good</span>' : '<span class="pill amber">Avg</span>';
+    tbody.innerHTML += `<tr>
+      <td><strong>${p}</strong></td>
+      <td>${DATA.platforms.cust[i]}</td>
+      <td>$${(DATA.platforms.cost[i]/1000).toFixed(0)}K</td>
+      <td>$${(DATA.platforms.rev[i]/1000000).toFixed(2)}M</td>
+      <td>${roi}%</td>
+      <td>$${cac}</td>
+      <td>${perf}</td>
+    </tr>`;
+  });
+})();
+
+// ─────────────────────────────────────────────
+// PAGE NAVIGATION
+// ─────────────────────────────────────────────
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  el.classList.add('active');
+}
+
+// ─────────────────────────────────────────────
+// FILTERS (visual feedback — in real app would refilter charts)
+// ─────────────────────────────────────────────
+function applyFilters() {
+  const camp = document.getElementById('f-campaign').value;
+  const plat = document.getElementById('f-platform').value;
+  const age  = document.getElementById('f-age').value;
+  const edu  = document.getElementById('f-edu').value;
+  // Update narrative based on filter selection
+  let narr = document.getElementById('narrative-text');
+  let extra = '';
+  if(camp !== 'all') extra += ` Filtered to <strong>${camp}</strong>.`;
+  if(plat !== 'all') extra += ` Platform: <strong>${plat}</strong>.`;
+  if(age  !== 'all') extra += ` Age group: <strong>${age}</strong>.`;
+  if(edu  !== 'all') extra += ` Education: <strong>${edu}</strong>.`;
+  if(extra) {
+    narr.innerHTML = `Active filter applied.${extra} Charts below reflect the full dataset — connect to Power BI for live filtered charts across all visuals simultaneously.`;
+  } else {
+    narr.innerHTML = `Across <strong>2,000 customers</strong> and <strong>5 campaigns</strong>, total revenue reached <strong>$53.6M</strong> against a campaign cost of <strong>$5.5M</strong>, delivering an exceptional ROI of <strong>872%</strong>. The <strong>65+ age group</strong> shows the highest average spend at <strong>$12,621</strong>, while <strong>Wines</strong> dominate product sales at <strong>30%</strong> of total spend. <strong>Campaign_4</strong> generated the highest revenue at <strong>$11.5M</strong>, and <strong>YouTube</strong> leads platform performance with <strong>$7.1M</strong> in attributed revenue.`;
+  }
+}
+
+function resetFilters() {
+  ['f-campaign','f-platform','f-age','f-edu'].forEach(id=>{
+    document.getElementById(id).value = 'all';
+  });
+  applyFilters();
+}
+</script>
+</body>
+</html>

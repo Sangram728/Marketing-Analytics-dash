@@ -1,0 +1,83 @@
+{
+  "name": "Marketing Analytics Theme",
+  "dataColors": [
+    "#2E75B6",
+    "#27AE60",
+    "#E74C3C",
+    "#F39C12",
+    "#8E44AD",
+    "#16A085",
+    "#1F4E79",
+    "#41B5E9"
+  ],
+  "background": "#F0F4F8",
+  "foreground": "#1A202C",
+  "tableAccent": "#2E75B6",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "fontFamily": [{ "value": "Segoe UI" }],
+        "fontSize": [{ "value": 11 }]
+      },
+      "title": {
+        "fontFamily": [{ "value": "Segoe UI" }],
+        "fontSize": [{ "value": 13 }],
+        "fontBold": [{ "value": true }],
+        "color": [{ "solid": { "color": "#1F4E79" } }]
+      }
+    },
+    "card": {
+      "*": {
+        "calloutValue": [{ "fontSize": 28, "fontBold": true, "color": { "solid": { "color": "#1F4E79" } } }],
+        "label": [{ "fontSize": 11, "color": { "solid": { "color": "#555555" } } }]
+      }
+    },
+    "barChart": {
+      "*": {
+        "dataPoint": [{ "defaultColor": { "solid": { "color": "#2E75B6" } } }],
+        "yAxis": [{ "gridlineColor": { "solid": { "color": "#D8DEE9" } } }]
+      }
+    },
+    "columnChart": {
+      "*": {
+        "dataPoint": [{ "defaultColor": { "solid": { "color": "#2E75B6" } } }],
+        "yAxis": [{ "gridlineColor": { "solid": { "color": "#D8DEE9" } } }]
+      }
+    },
+    "pieChart": {
+      "*": {
+        "legend": [{ "position": "Bottom" }],
+        "dataLabels": [{ "show": true }]
+      }
+    },
+    "slicer": {
+      "*": {
+        "background": [{ "solid": { "color": "#E8F4FC" } }],
+        "header": [{ "fontColor": { "solid": { "color": "#FFFFFF" } }, "background": { "solid": { "color": "#1F4E79" } }, "fontBold": true }]
+      }
+    },
+    "matrix": {
+      "*": {
+        "columnHeaders": [{ "fontColor": { "solid": { "color": "#FFFFFF" } }, "backColor": { "solid": { "color": "#1F4E79" } }, "fontBold": true }],
+        "rowHeaders": [{ "fontColor": { "solid": { "color": "#1F4E79" } }, "fontBold": true }]
+      }
+    },
+    "tableEx": {
+      "*": {
+        "header": [{ "fontColor": { "solid": { "color": "#FFFFFF" } }, "backColor": { "solid": { "color": "#1F4E79" } }, "fontBold": true }]
+      }
+    },
+    "lineChart": {
+      "*": {
+        "dataPoint": [{ "defaultColor": { "solid": { "color": "#2E75B6" } } }],
+        "markers": [{ "show": true }],
+        "yAxis": [{ "gridlineColor": { "solid": { "color": "#D8DEE9" } } }]
+      }
+    },
+    "scatterChart": {
+      "*": {
+        "dataPoint": [{ "defaultColor": { "solid": { "color": "#2E75B6" } }, "showAll": true }]
+      }
+    }
+  }
+}
